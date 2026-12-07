@@ -1,13 +1,9 @@
 from functools import cache, partial
 
 
-def need(compute):
-    return cache(compute)
-
-
 def filter_by(key):
     return lambda value: lambda items: list(
-        filter(lambda item: key() in item and item[key()] == value(), items())
+        filter(lambda item: key in item and item[key] == value, items)
     )
 
 
@@ -15,70 +11,67 @@ def apply_filter(key, value, items):
     return filter_by(key)(value)(items)
 
 
-def filter_by_category(value, items):
-    return partial(apply_filter, need(lambda: "category"))(value, items)
+def filter_by_category(value):
+    return partial(apply_filter, "category", value)
 
 
 def greater_than(threshold):
-    return lambda number: number > threshold()
+    return lambda x: x > threshold
 
 
-def select_above(*numbers, threshold):
-    return list(
-        filter(greater_than(threshold), map(lambda get_number: get_number(), numbers))
-    )
-
-
-def lazy(func):
+def collect_args(function):
     def add_argument(*args, **kwargs):
-        return lazy(partial(func, *args, **kwargs))
-
-    @cache
-    def evaluate():
-        return func()
+        return collect_args(partial(function, *args, **kwargs))
 
     def step(*args, **kwargs):
         return {
-            0: evaluate,
+            0: function,
             1: add_argument,
         }[len(args) + len(kwargs)](*args, **kwargs)
 
     return step
 
 
-def calculate_threshold():
-    print("Вычисляем порог")
-    return 10
+def select_later(recipe):
+    def with_threshold(get_threshold):
+        @cache
+        def get_predicate():
+            return recipe(get_threshold())
+
+        def with_numbers(get_numbers):
+            def run(*args, **kwargs):
+                return filter(
+                    lambda x: get_predicate()(x),
+                    get_numbers(*args, **kwargs),
+                )
+
+            return collect_args(run)
+
+        return with_numbers
+
+    return with_threshold
 
 
-def demonstrate(pending):
-    print("Переданы числа 4 и 18. Запускаем отбор.")
-    print(pending())
-
-    print("Добавляем 7 и 25.")
-    print(pending(need(lambda: 7))(need(lambda: 25))())
+def numbers_between(start, stop):
+    return range(start, stop)
 
 
-def main(products, numbers):
-    print(filter_by(need(lambda: "name"))(need(lambda: "Chair"))(products))
-    print(filter_by_category(need(lambda: "electronics"), products))
-    print(list(filter(greater_than(need(lambda: 10)), numbers())))
+def show_first(recipe):
+    print(next(recipe(), None))
 
-    print("Пустой набор:", lazy(select_above)(threshold=need(lambda: 1 / 0))())
 
-    demonstrate(
-        lazy(select_above)
-        (threshold=need(calculate_threshold))
-        (need(lambda: 4))
-        (need(lambda: 18))
+def main(items):
+    print(filter_by("name")("carrot")(items))
+    print(filter_by_category("fruit")(items))
+    show_first(
+        select_later(greater_than)(lambda: 5)(numbers_between)(1)(stop=10)
     )
 
 
 main(
-    need(lambda: [
-        {"name": "Keyboard", "category": "electronics"},
-        {"name": "Chair", "category": "furniture"},
-        {"name": "Mouse", "category": "electronics"},
-    ]),
-    need(lambda: [18, 4, 25, 10, 7]),
+    [
+        {"name": "apple", "category": "fruit"},
+        {"name": "carrot", "category": "vegetable"},
+        {"name": "banana", "category": "fruit"},
+    ]
 )
