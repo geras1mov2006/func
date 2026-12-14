@@ -1,4 +1,5 @@
-from functools import cache, partial
+from functools import partial
+from typing import Final
 
 
 def filter_by(key):
@@ -19,53 +20,16 @@ def greater_than(threshold):
     return lambda x: x > threshold
 
 
-def collect_args(function):
-    def add_argument(*args, **kwargs):
-        return collect_args(partial(function, *args, **kwargs))
-
-    def step(*args, **kwargs):
-        return {
-            0: function,
-            1: add_argument,
-        }[len(args) + len(kwargs)](*args, **kwargs)
-
-    return step
+P: Final = greater_than(5)
 
 
-def select_later(recipe):
-    def with_threshold(get_threshold):
-        @cache
-        def get_predicate():
-            return recipe(get_threshold())
-
-        def with_numbers(get_numbers):
-            def run(*args, **kwargs):
-                return filter(
-                    lambda x: get_predicate()(x),
-                    get_numbers(*args, **kwargs),
-                )
-
-            return collect_args(run)
-
-        return with_numbers
-
-    return with_threshold
-
-
-def numbers_between(start, stop):
-    return range(start, stop)
-
-
-def show_first(recipe):
-    print(next(recipe(), None))
-
-
-def main(items):
+def main(items, numbers):
     print(filter_by("name")("carrot")(items))
     print(filter_by_category("fruit")(items))
-    show_first(
-        select_later(greater_than)(lambda: 5)(numbers_between)(1)(stop=10)
-    )
+
+    print(P(8))
+    print(P(3))
+    print(list(filter(P, numbers)))
 
 
 main(
@@ -73,5 +37,6 @@ main(
         {"name": "apple", "category": "fruit"},
         {"name": "carrot", "category": "vegetable"},
         {"name": "banana", "category": "fruit"},
-    ]
+    ],
+    [1, 6, 8, 2, 9],
 )
