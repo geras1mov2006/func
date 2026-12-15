@@ -60,3 +60,4 @@ print("Сумма заказа 99:", OptionalBox(P(99)).map(get_total))
 
 check_laws(OptionalBox(10))
 check_laws(OptionalBox(None))
+19b6ea6dda1888b884b449d44c412a57d242751e753ce24e70f2529d92718885
