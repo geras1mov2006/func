@@ -25,13 +25,10 @@ class OptionalBox:
 
 
 def find_in(orders):
-    def search(order_id):
-        return next(
-            filter(lambda order: order["id"] == order_id, orders),
-            None,
-        )
-
-    return lambda order_id: OptionalBox(order_id).map(search)
+    return lambda order_id: OptionalBox(next(
+        filter(lambda order: order["id"] == order_id, orders),
+        None,
+    ))
 
 
 lookup = find_in(ORDERS)
