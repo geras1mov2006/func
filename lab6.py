@@ -8,8 +8,6 @@ ORDERS = [
 ]
 
 
-# Уровень 1
-
 def get_total(order):
     return order["total"]
 
@@ -18,45 +16,34 @@ def order_totals(orders):
     return list(map(get_total, orders))
 
 
-# Уровень 2
-
 @dataclass(frozen=True)
 class OptionalBox:
     value: object = None
 
     def map(self, function):
-        return self if self.value is None else type(self)(function(self.value))
-
-
-# Уровень 3
-
-class Maybe(OptionalBox):
-    def bind(self, function):
-        return self if self.value is None else function(self.value)
+        return self if self.value is None else OptionalBox(function(self.value))
 
 
 def find_in(orders):
     def search(order_id):
-        return Maybe(next(
+        return next(
             filter(lambda order: order["id"] == order_id, orders),
             None,
-        ))
+        )
 
-    return lambda order_id: Maybe(order_id).bind(search)
+    return lambda order_id: OptionalBox(order_id).map(search)
 
 
-find_maybe = find_in(ORDERS)
+lookup = find_in(ORDERS)
 
 
 def find_by_id(order_id):
-    return find_maybe(order_id).value
+    return lookup(order_id).value
 
 
 def total_by_id(order_id):
-    return find_maybe(order_id).map(get_total).value
+    return lookup(order_id).map(get_total).value
 
-
-# Уровень 4
 
 def increment(x):
     return x + 1
@@ -68,13 +55,13 @@ def double(x):
 
 def check_laws(box):
     print(box)
+
     print("Тождество:", box.map(lambda x: x) == box)
+
     print("Композиция:", box.map(increment).map(double) == box.map(
         lambda x: double(increment(x))
     ))
 
-
-# Демонстрация
 
 print("Суммы заказов:", order_totals(ORDERS))
 
