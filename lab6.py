@@ -25,21 +25,13 @@ class OptionalBox:
 
 
 def find_in(orders):
-    return lambda order_id: OptionalBox(next(
+    return lambda order_id: next(
         filter(lambda order: order["id"] == order_id, orders),
-        None,
-    ))
+        None
+    )
 
 
-lookup = find_in(ORDERS)
-
-
-def find_by_id(order_id):
-    return lookup(order_id).value
-
-
-def total_by_id(order_id):
-    return lookup(order_id).map(get_total).value
+P = find_in(ORDERS)
 
 
 def increment(x):
@@ -51,8 +43,6 @@ def double(x):
 
 
 def check_laws(box):
-    print(box)
-
     print("Тождество:", box.map(lambda x: x) == box)
 
     print("Композиция:", box.map(increment).map(double) == box.map(
@@ -62,16 +52,11 @@ def check_laws(box):
 
 print("Суммы заказов:", order_totals(ORDERS))
 
-print("map для 10:", OptionalBox(10).map(increment).value)
-print("map для None:", OptionalBox(None).map(increment).value)
+print("Заказ 2:", P(2))
+print("Заказ 99:", P(99))
 
-print("Заказ 2:", find_by_id(2))
-print("Заказ 99:", find_by_id(99))
-
-print("Сумма заказа 2:", total_by_id(2))
-print("Сумма заказа 3:", total_by_id(3))
-print("Сумма заказа 99:", total_by_id(99))
+print("Сумма заказа 2:", OptionalBox(P(2)).map(get_total))
+print("Сумма заказа 99:", OptionalBox(P(99)).map(get_total))
 
 check_laws(OptionalBox(10))
-check_laws(OptionalBox(0))
 check_laws(OptionalBox(None))
